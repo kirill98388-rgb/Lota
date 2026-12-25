@@ -1,0 +1,65 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Build the mod
+        run: gradle build --stacktrace 2>&1 | tee build.log
+
+      - name: Test the command on a real server
+        run: |
+          gradle runGameTestServer --stacktrace 2>&1 | tee gametest.log
+          grep -E "All [0-9]+ required tests passed" gametest.log
+
+      - name: Save logs and the jar to the ci-output branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          RESULT: ${{ job.status }}
+        run: |
+          mkdir -p /tmp/out
+          cp build.log gametest.log build/libs/*.jar /tmp/out/ 2>/dev/null || true
+          cd /tmp/out
+          git init -q -b ci-output
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -qm "$RESULT for $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-output
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete v1.0.0 --cleanup-tag --yes || true
+          gh release create v1.0.0 build/libs/lota-1.0.0.jar --target "$GITHUB_SHA" \
+            --title "Lota 1.0.0 (Forge 1.20.1)" \
+            --notes "Положи jar в папку mods. Команды: /cherep и /cherep remove."

@@ -1,0 +1,6 @@
+{
+  "entity.lota.cherep": "Winged Skull",
+  "commands.lota.cherep.summoned": "The winged skull appears",
+  "commands.lota.cherep.removed": "The winged skull flies away",
+  "commands.lota.cherep.none": "You have no winged skull right now"
+}

@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="lota"
+version="1.0.0"
+displayName="Lota"
+authors="kirill98388-rgb"
+description='''
+Крылатый череп: /cherep призывает, /cherep remove убирает.
+'''
+
+[[dependencies.lota]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.lota]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
