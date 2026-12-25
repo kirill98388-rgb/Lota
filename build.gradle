@@ -24,7 +24,10 @@ minecraft {
                 }
             }
         }
-        client {}
+        client {
+            property 'lota.screenshots', 'true'
+            args '--width', '1280', '--height', '720'
+        }
         server {
             args '--nogui'
         }

@@ -1,0 +1,56 @@
+name: client-test
+
+on:
+  push:
+    branches: [client-test]
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Install a virtual display
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+
+      - name: Run the real client and take screenshots
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          mkdir -p run/config
+          printf '%s\n' onboardAccessibility:false pauseOnLostFocus:false tutorialStep:none \
+            renderDistance:6 lang:ru_ru soundCategory_master:0.0 > run/options.txt
+          echo 'earlyWindowControl = false' > run/config/fml.toml
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 gradle runClient --stacktrace 2>&1 | tee client.log
+
+      - name: Save screenshots to the ci-output-client branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          RESULT: ${{ job.status }}
+        run: |
+          mkdir -p /tmp/out
+          cp client.log run/screenshots/*.png run/crash-reports/*.txt /tmp/out/ 2>/dev/null || true
+          cd /tmp/out
+          git init -q -b ci-output-client
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -qm "$RESULT for $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-output-client
